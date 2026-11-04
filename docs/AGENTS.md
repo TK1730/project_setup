@@ -35,16 +35,16 @@ stale_after: 2027-10-20T00:00:00Z
 | 何をどこに書くか                   | [書く場所の決まり](/conventions/where-to-document.md)                         |
 | 機能・ライブラリの説明文書の型     | [コードを説明する文書の決まり](/conventions/code-docs.md)                     |
 | README の書き方                    | [README の決まり](/conventions/readme-writing.md)                             |
-| 判断に迷ったときの考え方           | [ドキュメントの考え方](/knowledge/documentation-philosophy.md)                |
+| 判断に迷ったときの考え方           | [ドキュメントの考え方](/knowledge/documentation/documentation-philosophy.md)  |
 
-AI が書き、まだ人が確かめていない文書は `docs/unreviewed/` に置く。手順は [文書の保守の決まり](/conventions/documentation-maintenance.md) に従う。
+AI が書き、まだ人が確かめていないプロジェクト固有の文書は `docs/unreviewed/` に置く。プロジェクト非依存の文書（`references/`、`knowledge/`）は、出典の原文から書けば本来の場所に直接置いてよい。手順は [文書の保守の決まり](/conventions/documentation-maintenance.md) に従う。
 
 機能を説明する文書は、1 つの機能に 1 つの文書にする。機能の区切りは、コードの機能パッケージに合わせる（例: `internal/pomodoro/record/` と `internal/pomodoro/settings/` は別の文書）。機能の文書は `docs/<領域>/features/<機能名>.md` に置き、機能が大きく操作ごとに分けるときは `docs/<領域>/features/<機能名>/` に置く。領域全体に共通する構成と決まりだけを `docs/<領域>/architecture.md` に書く。1 つの文書に複数の機能が混ざっていると、読む人がどの話がどの機能のものか分からなくなるためである。
 
 ## 3. 禁止事項
 
 - 1つのドキュメントに無関係な関心事を混在させること（関心の分離違反）。機能の文書の分け方は §2 に従う。
-- `knowledge/`、`references/`、`learning/` にプロジェクト固有の内容を書くこと、およびそこからプロジェクト固有の文書やソースコードへリンクすること（依存の向きの違反）。
+- `knowledge/` と `references/` にプロジェクト固有の内容を書くこと、およびそこからプロジェクト固有の文書やソースコードへリンクすること（依存の向きの違反）。
 - 目次（各ディレクトリの `index.md`）から辿れない孤立ファイル（孤島ドキュメント）を作ること。
 - 使われなくなった古い記述を放置すること（不要になった情報は削除または `status: deprecated` にする）。
 

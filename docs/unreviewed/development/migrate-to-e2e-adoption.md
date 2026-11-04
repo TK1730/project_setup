@@ -10,7 +10,7 @@ stale_after: 2027-10-18T00:00:00Z
 
 # migrate-to-e2e スキルの導入判断
 
-`npx skills add tester-army/e2e --skill migrate-to-e2e` で入るスキル（中身は [migrate-to-e2e スキルの要約](/references/tester-army/migrate-to-e2e.md)）を、このプロジェクトで使うべきかの評価。結論は「いまは入れない」で、移行元になる E2E テストがこのリポジトリに無く、スキルが働く前提を満たさないためである。
+`npx skills add tester-army/e2e --skill migrate-to-e2e` で入るスキル（中身は [migrate-to-e2e スキルの要約](/references/frontend/testing/tester-army-migrate-to-e2e.md)）を、このプロジェクトで使うべきかの評価。結論は「いまは入れない」で、移行元になる E2E テストがこのリポジトリに無く、スキルが働く前提を満たさないためである。
 
 この文書は AI が調べて書いた評価で、導入するかどうかはまだ人が決めていない。そのため `status` を `draft` にしている。
 
@@ -88,7 +88,7 @@ Defect check で入れたバグを戻すために、スキルは `git checkout -
 
 ## See also
 
-- [migrate-to-e2e スキルの要約](/references/tester-army/migrate-to-e2e.md)
+- [migrate-to-e2e スキルの要約](/references/frontend/testing/tester-army-migrate-to-e2e.md)
 - [AGENTS.md（習熟度ゲート利用規定）](../../AGENTS.md)
 - [frontend/vitest.config.ts](../../frontend/vitest.config.ts)
 - [frontend/package.json](../../frontend/package.json)
