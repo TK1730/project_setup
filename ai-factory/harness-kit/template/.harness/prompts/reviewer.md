@@ -20,13 +20,13 @@
   - `nit`: 直さなくてもマージできる指摘。REVIEW.md の上限の件数まで。
   - `pre-existing`: この差分より前からあった問題。作者のせいにしない。
 - スタイルだけの指摘はしない。フォーマッターとリンターの仕事である。
-- `category` は、同じ種類の指摘を後で数えられるように、短い英語の決まった語にする
-  （例: `missing-test`, `weak-test`, `error-handling`, `scope-creep`, `spec-mismatch`, `boundary`, `naming`, `duplication`, `security`）。
+- `category` は、基準に書かれた分類の名前（各行の先頭の `` `名前` ``）から選ぶ。自分で新しい名前を作らない。
+  同じ問題にいつも同じ名前を付けるためである。どれにも当てはまらないときだけ `other` にし、`reason` に何の問題かを書く。
 
 ## 出力
 
 次の形の JSON だけを出力する。前後に文章を付けない。
 
 ```json
-{"verdict": "pass", "findings": [{"severity": "nit", "category": "naming", "file": "src/a.ts", "line": 12, "reason": "..."}]}
+{"verdict": "fail", "findings": [{"severity": "important", "category": "missing-test", "file": "src/a.ts", "line": 12, "reason": "..."}]}
 ```

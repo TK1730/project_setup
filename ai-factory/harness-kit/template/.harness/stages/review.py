@@ -2,7 +2,9 @@
 
 prompt と criteria を変えれば、同じ部品でセキュリティレビューなど別の観点の評価も作れる。
 """
+import copy
 import json
+import re
 
 from agent import run_agent
 from common import HARNESS, ROOT, git, log_event
@@ -28,6 +30,11 @@ SCHEMA = {
 }
 
 
+def categories_of(text):
+    """基準の文書から、分類の名前（「- `名前`: 説明」の形の行）を取り出す。"""
+    return re.findall(r"(?m)^\s*-\s*`([a-z0-9][a-z0-9-]*)`\s*[:：]", text)
+
+
 def parse(result):
     """評価の結果を取り出す。読み取れなければ None（合格にはしない）。"""
     if not result:
@@ -51,11 +58,18 @@ def run(ctx, opts):
     diff = git("diff", f"{ctx.base}...HEAD", cwd=ctx.work)
     if len(diff) > 60000:
         diff = diff[:60000] + "\n（長いので省略した。残りはファイルを読んで確かめる）"
+    allowed, schema = [], SCHEMA
     if criteria.exists():
-        prompt += f"\n\n# 基準（{criteria.name}）\n\n{criteria.read_text(encoding='utf-8')}"
+        text = criteria.read_text(encoding="utf-8")
+        prompt += f"\n\n# 基準（{criteria.name}）\n\n{text}"
+        allowed = categories_of(text)
+    if allowed:
+        # 分類の名前を、基準にあるものと other だけに絞る。名前がぶれると、繰り返しを数えられない
+        schema = copy.deepcopy(SCHEMA)
+        schema["properties"]["findings"]["items"]["properties"]["category"] = {"enum": allowed + ["other"]}
     prompt += f"\n\n# 計画\n\n{ctx.plan_text}\n\n# 差分\n\n```diff\n{diff}\n```\n"
 
-    result, cost = run_agent(prompt, ctx, ctx.out(name, "json"), opts, read_only=True, schema=SCHEMA)
+    result, cost = run_agent(prompt, ctx, ctx.out(name, "json"), opts, read_only=True, schema=schema)
     review = parse(result)
     if review is None:
         # 原因を追えるように、エージェントが返した状態と出力の先頭を添える
@@ -63,6 +77,8 @@ def run(ctx, opts):
         return Result(ok=False, fatal=True, cost=cost,
                       reason=f"{name} の結果を読み取れなかった。読み取れない評価は合格にしない（{why}）")
     for f in review["findings"]:
+        if allowed and f.get("category") not in allowed:
+            f["category"] = "other"  # スキーマをすり抜けた名前も、ここで揃える
         log_event("review_finding", run=ctx.run_id, stage=name, severity=f.get("severity"),
                   category=f.get("category", "other"), file=f.get("file"), line=f.get("line"), reason=f.get("reason"))
     important = [f for f in review["findings"] if f.get("severity") == "important"]

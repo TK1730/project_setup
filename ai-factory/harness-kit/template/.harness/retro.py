@@ -8,6 +8,7 @@
 候補になるもの:
   check:<名前>     エージェントが完了を宣言したあとに、同じチェックが 2 回以上落ちた
   review:<分類>    同じ分類のレビュー指摘（important）が 2 回以上出た
+  uncategorized-findings  基準のどの分類にも当てはまらない指摘（other）が 2 回以上出た
   gave-up:<計画>   ファクトリーが試行の上限で諦めた
   stop-giveup      Stop フックが止めるのを諦めた
   revert:<sha>     差し戻したコミットが、まだ評価のケース（eval.py）になっていない
@@ -29,6 +30,7 @@ def collect():
     ledger = [r for r in read_jsonl(HARNESS / "ratchet" / "failures.jsonl") if r.get("kind") == "failure"]
 
     hits = defaultdict(list)  # key -> [証拠になる出来事]
+    uncategorized = []
     for e in events:
         # 手元で回した verify の赤は開発の途中なので数えない。
         # 数えるのは、エージェントが「終わった」と言ったあとに落ちたものだけ
@@ -37,7 +39,10 @@ def collect():
                 name = "accept" if name.startswith("accept:") else name
                 hits[f"check:{name}"].append(e)
         elif e["kind"] == "review_finding" and e.get("severity") == "important":
-            hits[f"review:{e.get('category', 'other')}"].append(e)
+            if e.get("category", "other") == "other":
+                uncategorized.append(e)  # 別々の問題が混ざるので、繰り返しとしては数えない
+            else:
+                hits[f"review:{e['category']}"].append(e)
         elif e["kind"] == "stop_giveup":
             hits["stop-giveup"].append(e)
     for r in runs:
@@ -80,6 +85,10 @@ def collect():
             "evidence": [{"revert_commit": sha, "subject": subject,
                           "hint": f"python3 .harness/eval.py add <名前> --kind bug --commit {m.group(1)[:12]} --note <何が問題だったか>"}],
         })
+    if len(uncategorized) >= THRESHOLD:
+        # 基準にない問題が続いている。中身を読んで、REVIEW.md に名前つきの基準を足す
+        candidates.append({"key": "uncategorized-findings", "count": len(uncategorized), "state": "new",
+                           "ratchet_id": None, "last_seen": uncategorized[-1]["ts"], "evidence": uncategorized[-5:]})
     candidates.sort(key=lambda c: (c["state"] != "recurred", -c["count"]))
 
     # 途中からやり直した実行は、1 回目で合格した割合などを歪めるので指標から除く
