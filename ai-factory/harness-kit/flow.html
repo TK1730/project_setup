@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実装の流れ</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --ink: #1d1c1a; --muted: #6b6860; --line: #cfcbc0;
+    --agent: #2f5fd0; --agent-soft: #e8eefb; --human: #a15c00; --human-soft: #fbf0dc;
+    --code: #55524b; --code-soft: #eeece6; --stop: #b3261e; --stop-soft: #fbe9e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171a; --surface: #202024; --ink: #ecebe7; --muted: #a09d95; --line: #45454c;
+      --agent: #8fb0ff; --agent-soft: #232c44; --human: #f0b860; --human-soft: #3a2e17;
+      --code: #b9b6ad; --code-soft: #2c2c31; --stop: #ff8a80; --stop-soft: #3d2220;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { font-size: 1.7rem; line-height: 1.35; margin: 0 0 8px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 12px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); max-width: 44em; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .figure { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  svg text { font-family: inherit; fill: var(--ink); }
+  .node rect { stroke-width: 1.5; }
+  .human rect { fill: var(--human-soft); stroke: var(--human); }
+  .agent rect { fill: var(--agent-soft); stroke: var(--agent); }
+  .code rect { fill: var(--code-soft); stroke: var(--code); }
+  .stop rect { fill: var(--stop-soft); stroke: var(--stop); }
+  .name { font-size: 15px; font-weight: 700; }
+  .sub { font-size: 12px; fill: var(--muted); }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .edge.back { stroke: var(--stop); }
+  .edge.learn { stroke: var(--agent); stroke-dasharray: 6 5; }
+  .label { font-size: 12px; fill: var(--muted); }
+  .label.back { fill: var(--stop); }
+  .label.learn { fill: var(--agent); }
+  .loop { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 5; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; padding: 0; margin: 0 0 16px; font-size: 0.9rem; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; margin-right: 6px; vertical-align: -2px; }
+  .legend .h { background: var(--human-soft); border-color: var(--human); }
+  .legend .a { background: var(--agent-soft); border-color: var(--agent); }
+  .legend .c { background: var(--code-soft); border-color: var(--code); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em;
+    background: var(--code-soft); padding: 1px 6px; border-radius: 4px; }
+  .who { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 0 9px; border-radius: 999px; white-space: nowrap; }
+  .who.h { background: var(--human-soft); color: var(--human); }
+  .who.a { background: var(--agent-soft); color: var(--agent); }
+  .who.c { background: var(--code-soft); color: var(--code); }
+  .table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>実装の流れ</h1>
+  <p class="lead">チケットが PR になるまでに、誰が何をするか。あなたが関わるのは、計画の承認、PR のマージ、改善案の採用の 3 か所である。</p>
+
+  <div class="card">
+    <ul class="legend">
+      <li><i class="h"></i>あなた</li>
+      <li><i class="a"></i>エージェント（Claude Code）</li>
+      <li><i class="c"></i>コード（モデルを使わない）</li>
+    </ul>
+    <div class="figure">
+      <svg viewBox="0 0 880 950" role="img" aria-labelledby="flow-title flow-desc">
+        <title id="flow-title">チケットから PR までの流れ</title>
+        <desc id="flow-desc">チケットから計画を作り、あなたが承認する。実装、検証、レビューを最大 3 回繰り返し、合格したら PR を作り、あなたがマージする。不合格は実装へ差し戻す。3 回不合格なら止まり、計画を見直す。記録から改善案を作り、あなたが採用すると、以後の実行に効く。</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+          <marker id="arrow-back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--stop)"/></marker>
+          <marker id="arrow-learn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--agent)"/></marker>
+        </defs>
+
+        <!-- 主な流れ（左の列） -->
+        <g class="node code"><rect x="190" y="16" width="260" height="44" rx="22"/>
+          <text class="name" x="320" y="43" text-anchor="middle">チケット</text></g>
+        <path class="edge" d="M320 60V98" marker-end="url(#arrow)"/>
+
+        <g class="node agent"><rect x="190" y="100" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="126" text-anchor="middle">1. 計画を作る</text>
+          <text class="sub" x="320" y="146" text-anchor="middle">/plan-ticket・あなたと対話する</text></g>
+        <path class="edge" d="M320 160V194" marker-end="url(#arrow)"/>
+        <text class="label" x="330" y="182">計画の HTML</text>
+
+        <g class="node human"><rect x="190" y="196" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="222" text-anchor="middle">2. 計画を承認する</text>
+          <text class="sub" x="320" y="242" text-anchor="middle">ブラウザで読む・factory.py approve</text></g>
+        <path class="edge" d="M320 256V318" marker-end="url(#arrow)"/>
+        <text class="label" x="330" y="282">factory.py run（ここから無人）</text>
+
+        <rect class="loop" x="120" y="296" width="400" height="300" rx="12"/>
+        <text class="label" x="134" y="314">最大 3 回</text>
+
+        <g class="node agent"><rect x="190" y="320" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="346" text-anchor="middle">3. 実装役</text>
+          <text class="sub" x="320" y="366" text-anchor="middle">ステップごとに実装してコミット</text></g>
+        <path class="edge" d="M320 380V414" marker-end="url(#arrow)"/>
+
+        <g class="node code"><rect x="190" y="416" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="442" text-anchor="middle">4. verify.py</text>
+          <text class="sub" x="320" y="462" text-anchor="middle">チェック・合格条件・範囲・ステップ</text></g>
+        <path class="edge" d="M320 476V510" marker-end="url(#arrow)"/>
+        <text class="label" x="330" y="498">合格</text>
+
+        <g class="node agent"><rect x="190" y="512" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="538" text-anchor="middle">5. レビュー役</text>
+          <text class="sub" x="320" y="558" text-anchor="middle">別のコンテキスト・読み取り専用</text></g>
+
+        <!-- 修正のエッジ（差し戻し） -->
+        <path class="edge back" d="M190 446H160V358H188" marker-end="url(#arrow-back)"/>
+        <path class="edge back" d="M190 542H140V342H188" marker-end="url(#arrow-back)"/>
+        <text class="label back" x="28" y="436">不合格は</text>
+        <text class="label back" x="28" y="454">理由と証拠を</text>
+        <text class="label back" x="28" y="472">付けて差し戻す</text>
+
+        <path class="edge" d="M320 572V658" marker-end="url(#arrow)"/>
+        <text class="label" x="330" y="626">合格</text>
+
+        <g class="node code"><rect x="190" y="660" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="686" text-anchor="middle">6. レーン判定と PR の作成</text>
+          <text class="sub" x="320" y="706" text-anchor="middle">狭い・広い・閉じた／push・gh pr create</text></g>
+        <path class="edge" d="M320 720V754" marker-end="url(#arrow)"/>
+
+        <g class="node human"><rect x="190" y="756" width="260" height="60" rx="8"/>
+          <text class="name" x="320" y="782" text-anchor="middle">7. PR を読んでマージする</text>
+          <text class="sub" x="320" y="802" text-anchor="middle">証拠（テストの結果・リスク）を読む</text></g>
+
+        <!-- 3 回不合格 -->
+        <g class="node stop"><rect x="590" y="320" width="270" height="60" rx="8"/>
+          <text class="name" x="725" y="346" text-anchor="middle">3 回不合格なら止まる</text>
+          <text class="sub" x="725" y="366" text-anchor="middle">実装ではなく計画に問題がある</text></g>
+        <path class="edge back" d="M520 350H588" marker-end="url(#arrow-back)"/>
+        <path class="edge back" d="M725 320V130H452" marker-end="url(#arrow-back)"/>
+        <text class="label back" x="560" y="120">計画を見直す</text>
+
+        <!-- 学習のエッジ（右の列） -->
+        <path class="edge" d="M520 446H588" marker-end="url(#arrow)"/>
+        <g class="node code"><rect x="590" y="416" width="270" height="60" rx="8"/>
+          <text class="name" x="725" y="442" text-anchor="middle">記録する</text>
+          <text class="sub" x="725" y="462" text-anchor="middle">不合格・指摘・諦め／.harness/log</text></g>
+        <path class="edge" d="M725 476V510" marker-end="url(#arrow)"/>
+
+        <g class="node code"><rect x="590" y="512" width="270" height="60" rx="8"/>
+          <text class="name" x="725" y="538" text-anchor="middle">A. 繰り返す失敗を見つける</text>
+          <text class="sub" x="725" y="558" text-anchor="middle">retro.py</text></g>
+        <path class="edge" d="M725 572V606" marker-end="url(#arrow)"/>
+
+        <g class="node agent"><rect x="590" y="608" width="270" height="60" rx="8"/>
+          <text class="name" x="725" y="634" text-anchor="middle">B. 改善案を作る</text>
+          <text class="sub" x="725" y="654" text-anchor="middle">/harness-retro・ハーネスは変えない</text></g>
+        <path class="edge" d="M725 668V702" marker-end="url(#arrow)"/>
+
+        <g class="node human"><rect x="590" y="704" width="270" height="60" rx="8"/>
+          <text class="name" x="725" y="730" text-anchor="middle">C. 採用するものを決める</text>
+          <text class="sub" x="725" y="750" text-anchor="middle">改善案を読む</text></g>
+        <path class="edge" d="M725 764V798" marker-end="url(#arrow)"/>
+
+        <g class="node code"><rect x="590" y="800" width="270" height="60" rx="8"/>
+          <text class="name" x="725" y="826" text-anchor="middle">D. 検査と制約にする</text>
+          <text class="sub" x="725" y="846" text-anchor="middle">ratchet.py で赤と緑を証明する</text></g>
+
+        <path class="edge learn" d="M725 860V910H14V130H188" marker-end="url(#arrow-learn)"/>
+        <text class="label learn" x="330" y="900" text-anchor="middle">学習のエッジ：次の計画と verify.py に効き、以後のすべての実行を直す</text>
+      </svg>
+    </div>
+  </div>
+
+  <h2>各段階ですること</h2>
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>段階</th><th>誰が</th><th>すること</th><th>通過の条件</th></tr></thead>
+      <tbody>
+        <tr><td>1. 計画を作る</td><td><span class="who a">エージェント</span> <span class="who h">あなた</span></td>
+          <td>チケットとコードを読み、決められない点だけを質問し、図つきの計画を <code>.harness/plans/&lt;id&gt;.html</code> に書く</td>
+          <td><code>factory.py check</code> に不備がない</td></tr>
+        <tr><td>2. 承認する</td><td><span class="who h">あなた</span></td>
+          <td>ブラウザで計画を読む。直したい点はコメントを書いて依頼文をコピーし、Claude Code に貼る</td>
+          <td><code>factory.py approve</code> とコミット</td></tr>
+        <tr><td>3. 実装役</td><td><span class="who a">エージェント</span></td>
+          <td>専用の作業フォルダとブランチで、ステップごとに実装してコミットする。編集のたびにフォーマッターとリンターが走り、終わろうとすると <code>verify.py</code> が走る</td>
+          <td>なし（自己申告は信用しない）</td></tr>
+        <tr><td>4. verify.py</td><td><span class="who c">コード</span></td>
+          <td>フォーマッター・リンター・型チェック・テスト、過去の失敗から作った検査、計画の合格条件を実行する。差分が計画のファイルに収まり、コミットがステップをまたいでいないかを確かめる</td>
+          <td>すべて終了コード 0</td></tr>
+        <tr><td>5. レビュー役</td><td><span class="who a">エージェント</span></td>
+          <td>実装役の説明を受け取らず、計画・差分・<code>REVIEW.md</code> だけを読んで指摘する</td>
+          <td>重要な指摘が 0 件</td></tr>
+        <tr><td>6. レーン判定と PR</td><td><span class="who c">コード</span></td>
+          <td>触ったファイルから、戻しやすさのレーンを決める。push して PR を作り、テストの結果・リスク・戻し方を本文に書く</td>
+          <td>なし</td></tr>
+        <tr><td>7. マージする</td><td><span class="who h">あなた</span></td>
+          <td>PR の証拠を読んで判断する。閉じたレーン（マイグレーションなど）は中身を必ず確かめる</td>
+          <td>あなたの判断</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>2 本の戻り道</h2>
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>戻り道</th><th>図の線</th><th>働き</th></tr></thead>
+      <tbody>
+        <tr><td>修正のエッジ</td><td>赤い実線</td>
+          <td>不合格を、理由と証拠を付けて新しい実装役のセッションへ差し戻す。いま走っている実行を直す。3 回で打ち切り、計画の見直しに戻す</td></tr>
+        <tr><td>学習のエッジ</td><td>青い破線</td>
+          <td>繰り返した失敗を検査や制約に変える。A と B までは自動で、C の採用はあなたが決める。対策のあとに同じ失敗が起きると、再発として先頭に出る。レビュー役の指示や基準を変える案は、<code>eval.py</code> で答えの分かっているケースを採点し、悪くなったケースがないものだけを採用する</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

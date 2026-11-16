@@ -1,0 +1,7 @@
+log/
+runs/
+worktrees/
+proposals/
+evals/results/
+evals/log/
+__pycache__/

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実装計画</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --ink: #1d1c1a; --muted: #6b6860; --line: #dedbd2;
+    --accent: #2f5fd0; --accent-soft: #e8eefb; --ok: #1f7a4d; --ok-soft: #e3f3ea;
+    --warn: #a15c00; --warn-soft: #fbf0dc; --code-bg: #f1efe9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171a; --surface: #202024; --ink: #ecebe7; --muted: #a09d95; --line: #35353b;
+      --accent: #8fb0ff; --accent-soft: #232c44; --ok: #6fd19c; --ok-soft: #1c3328;
+      --warn: #f0b860; --warn-soft: #3a2e17; --code-bg: #2a2a30;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.75 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+  main, header { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 40px; }
+  h1 { font-size: 1.7rem; line-height: 1.35; margin: 12px 0 6px; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  h3 { font-size: 1rem; margin: 20px 0 8px; }
+  p { margin: 0 0 12px; }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; margin: 20px 0; }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.55; margin: 0 0 12px; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 12px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+  svg { max-width: 100%; height: auto; }
+  .figure { overflow-x: auto; margin: 0 0 12px; }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  .badge { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+  .badge.draft { background: var(--warn-soft); color: var(--warn); }
+  .badge.approved { background: var(--ok-soft); color: var(--ok); }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .summary b { font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .machine { border-left: 4px solid var(--accent); }
+  .machine > .note { color: var(--muted); font-size: 0.85rem; margin: -6px 0 14px; }
+  .step { display: grid; grid-template-columns: 36px 1fr; gap: 0 14px; }
+  .step .num { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .step .rail { grid-column: 1; justify-self: center; width: 2px; background: var(--line); min-height: 18px; }
+  .step .body { padding-bottom: 18px; min-width: 0; }
+  .step .name { font-weight: 700; margin: 4px 0 6px; }
+  .step ul { margin: 0 0 6px; padding: 0; list-style: none; }
+  .step li { margin: 2px 0; }
+  .step .done { color: var(--muted); font-size: 0.92rem; }
+  .step .done::before { content: "終わったと言える状態: "; font-weight: 600; }
+  .accept-item { margin: 0 0 10px; }
+  .accept-item .why { color: var(--muted); font-size: 0.92rem; }
+  .comment { margin-top: 14px; }
+  .comment summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
+  textarea { width: 100%; min-height: 64px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--ink); font: inherit; font-size: 0.92rem; resize: vertical; }
+  textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--surface); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  .copied { color: var(--ok); font-size: 0.88rem; }
+  footer { max-width: 880px; margin: 0 auto; padding: 8px 16px 48px; color: var(--muted); font-size: 0.82rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <span id="status" class="badge"></span>
+  <h1 id="title"></h1>
+  <p id="meta" class="meta"></p>
+  <ul id="summary" class="summary"></ul>
+</header>
+
+<main>
+  <!-- ===== ここから下の 4 つの section の中身を、計画ごとに書く。class と data-topic は変えない ===== -->
+
+  <section data-topic="目的">
+    <h2>目的</h2>
+    <p>会計の画面で値引き後の金額を出したいが、引き算の関数がない。<code>discount</code> で値引き後の金額を返せるようにする。</p>
+  </section>
+
+  <section data-topic="やらないこと">
+    <h2>やらないこと</h2>
+    <p>割合での値引き、税の計算。</p>
+  </section>
+
+  <section data-topic="変更の内容">
+    <h2>変更の内容</h2>
+<div class="figure"><svg viewBox="0 0 640 120" role="img" aria-label="price.discount が calc.sub を呼ぶ">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<rect x="10" y="30" width="170" height="60" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="95" y="65" text-anchor="middle" fill="var(--ink)" font-size="15">会計の画面</text>
+<rect x="240" y="30" width="170" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="325" y="58" text-anchor="middle" fill="var(--ink)" font-size="15">price.discount</text><text x="325" y="78" text-anchor="middle" fill="var(--accent)" font-size="12">新規</text>
+<rect x="470" y="30" width="160" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="550" y="58" text-anchor="middle" fill="var(--ink)" font-size="15">calc.sub</text><text x="550" y="78" text-anchor="middle" fill="var(--accent)" font-size="12">新規</text>
+<path d="M180 60H238" stroke="var(--muted)" marker-end="url(#a)"/><path d="M410 60H468" stroke="var(--muted)" marker-end="url(#a)"/>
+<text x="209" y="50" text-anchor="middle" fill="var(--muted)" font-size="11">total, off</text><text x="439" y="50" text-anchor="middle" fill="var(--muted)" font-size="11">a, b</text></svg></div>
+<h3>公開するインターフェース</h3><pre><code>def sub(a: int, b: int) -> int: ...
+def discount(total: int, off: int) -> int: ...  # total - off。0 未満にはしない</code></pre>
+  </section>
+
+  <!-- ===== 次の 2 つは JSON ブロックから描画される。中身を手で書かない ===== -->
+
+  <section class="machine" data-topic="実装のステップ">
+    <h2>実装のステップ</h2>
+    <p class="note">機械が検査する。ここにないファイルは変えられない。1 つのコミットは 1 つのステップに収める。</p>
+    <div id="steps"></div>
+  </section>
+
+  <section class="machine" data-topic="合格条件">
+    <h2>合格条件</h2>
+    <p class="note">機械が実行する。すべてが終了コード 0 で終わったときだけ合格になる。</p>
+    <div id="accept"></div>
+  </section>
+
+  <section data-topic="リスクと戻し方">
+    <h2>リスクと戻し方</h2>
+    <p>新しい関数の追加だけなので、revert で戻せる。</p>
+  </section>
+
+  <section id="feedback">
+    <h2>直してほしい点を伝える</h2>
+    <p class="meta">各セクションの「コメントを書く」か、下の欄に書く。ボタンを押すと、Claude Code に貼る依頼文ができる。</p>
+    <textarea id="general" aria-label="全体へのコメント" placeholder="全体へのコメント"></textarea>
+    <div class="row">
+      <button id="copy-prompt" type="button">依頼文としてコピー</button>
+      <span id="copied" class="copied" role="status"></span>
+    </div>
+    <textarea id="prompt-out" aria-label="依頼文" readonly hidden></textarea>
+    <h3>このままでよいとき</h3>
+    <pre><code id="approve-cmd"></code></pre>
+    <div class="row"><button id="copy-approve" class="ghost" type="button">コマンドをコピー</button></div>
+  </section>
+</main>
+
+<footer>この計画の正本はこのファイルである。機械が読むのは、ファイルの中の JSON ブロックだけである。</footer>
+
+<!--
+  ===== 機械が読む部分。factory.py と verify.py はここだけを読む =====
+  title   題名
+  status  draft か approved。approved にするのは人（factory.py approve）だけ
+  ticket  Issue の番号か URL
+  steps   実装の順番。name: 何をするか / files: 触るファイル（glob 可）/ done: 終わったと言える状態
+  accept  合格条件。run: 終了コード 0 で合格を表すコマンド / why: 何を確かめているか
+-->
+<script type="application/json" id="plan">
+{
+  "title": "引き算と、合計から引く関数を追加する",
+  "status": "draft",
+  "ticket": "7",
+  "steps": [
+    {
+      "name": "sub を追加する",
+      "files": [
+        "calc.py",
+        "test_sub.py"
+      ],
+      "done": "sub のテストが通る"
+    },
+    {
+      "name": "total から値引きを引く discount を追加する",
+      "files": [
+        "price.py",
+        "test_price.py"
+      ],
+      "done": "discount のテストが通る"
+    }
+  ],
+  "accept": [
+    {
+      "run": "python3 -c \"import calc; assert calc.sub(3, 1) == 2\"",
+      "why": "引き算ができる"
+    },
+    {
+      "run": "python3 -c \"import price; assert price.discount(100, 30) == 70\"",
+      "why": "値引きができる"
+    }
+  ]
+}
+</script>
+
+<script>
+(function () {
+  var plan = JSON.parse(document.getElementById("plan").textContent);
+  var id = decodeURIComponent(location.pathname.split("/").pop().replace(/\.html$/, "")) || "<id>";
+  var file = ".harness/plans/" + id + ".html";
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  document.title = "計画: " + (plan.title || id);
+  document.getElementById("title").textContent = plan.title || "（題名がない）";
+  var status = document.getElementById("status");
+  status.textContent = plan.status === "approved" ? "承認済み" : "下書き（未承認）";
+  status.classList.add(plan.status === "approved" ? "approved" : "draft");
+  document.getElementById("meta").textContent = "チケット: " + (plan.ticket || "なし") + "　ファイル: " + file;
+
+  var steps = plan.steps || [], accept = plan.accept || [];
+  var files = {};
+  steps.forEach(function (s) { (s.files || []).forEach(function (f) { files[f] = true; }); });
+  [[steps.length, "ステップ"], [Object.keys(files).length, "ファイル"], [accept.length, "合格条件"]].forEach(function (x) {
+    var li = el("li");
+    li.appendChild(el("b", null, x[0]));
+    li.appendChild(document.createTextNode(x[1]));
+    document.getElementById("summary").appendChild(li);
+  });
+
+  var stepsView = document.getElementById("steps");
+  steps.forEach(function (s, i) {
+    var row = el("div", "step");
+    row.appendChild(el("div", "num", i + 1));
+    var body = el("div", "body");
+    body.appendChild(el("div", "name", s.name));
+    var ul = el("ul");
+    (s.files || []).forEach(function (f) { var li = el("li"); li.appendChild(el("code", null, f)); ul.appendChild(li); });
+    body.appendChild(ul);
+    body.appendChild(el("div", "done", s.done));
+    row.appendChild(body);
+    if (i < steps.length - 1) row.appendChild(el("div", "rail"));
+    stepsView.appendChild(row);
+  });
+
+  var acceptView = document.getElementById("accept");
+  accept.forEach(function (a) {
+    var item = el("div", "accept-item");
+    var pre = el("pre"); pre.appendChild(el("code", null, a.run)); item.appendChild(pre);
+    item.appendChild(el("div", "why", a.why));
+    acceptView.appendChild(item);
+  });
+
+  // セクションごとのコメント欄
+  document.querySelectorAll("section[data-topic]").forEach(function (sec) {
+    var d = el("details", "comment");
+    d.appendChild(el("summary", null, "コメントを書く"));
+    var t = el("textarea");
+    t.dataset.topic = sec.dataset.topic;
+    t.setAttribute("aria-label", sec.dataset.topic + " へのコメント");
+    d.appendChild(t);
+    sec.appendChild(d);
+  });
+
+  function copy(text, done) {
+    function fallback() {
+      var out = document.getElementById("prompt-out");
+      out.hidden = false; out.value = text; out.select();
+      try { document.execCommand("copy"); done("コピーした"); } catch (e) { done("下の欄から手でコピーする"); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done("コピーした"); }, fallback);
+    } else { fallback(); }
+  }
+  var copied = document.getElementById("copied");
+  function say(msg) { copied.textContent = msg; }
+
+  document.getElementById("copy-prompt").addEventListener("click", function () {
+    var lines = [];
+    document.querySelectorAll("textarea[data-topic]").forEach(function (t) {
+      if (t.value.trim()) lines.push("## " + t.dataset.topic + "\n" + t.value.trim());
+    });
+    var general = document.getElementById("general").value.trim();
+    if (general) lines.push("## 全体\n" + general);
+    if (!lines.length) { say("コメントがまだない"); return; }
+    copy("計画 " + file + " を、次のコメントのとおりに直してください。\n" +
+         "直したら python3 .harness/factory.py check " + id + " を実行し、変えた点を短く教えてください。承認はしないでください。\n\n" +
+         lines.join("\n\n") + "\n", say);
+  });
+
+  var approve = "python3 .harness/factory.py approve " + id + "\n" +
+                "git add " + file + " && git commit -m \"docs: " + id + " の計画\"\n" +
+                "python3 .harness/factory.py run " + id;
+  document.getElementById("approve-cmd").textContent = approve;
+  document.getElementById("copy-approve").addEventListener("click", function () { copy(approve, say); });
+})();
+</script>
+</body>
+</html>

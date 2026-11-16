@@ -1,0 +1,78 @@
+{
+  "checks": [
+    {
+      "name": "format",
+      "run": ""
+    },
+    {
+      "name": "lint",
+      "run": ""
+    },
+    {
+      "name": "typecheck",
+      "run": ""
+    },
+    {
+      "name": "test",
+      "run": ""
+    }
+  ],
+  "on_edit": [],
+  "stop_gate": true,
+  "stop_gate_max_blocks": 3,
+  "protected": [
+    ".harness/**",
+    ".claude/**",
+    ".github/**",
+    "REVIEW.md",
+    "CLAUDE.md",
+    "AGENTS.md"
+  ],
+  "frozen": [],
+  "lanes": {
+    "closed": [
+      "**/migrations/**",
+      "migrations/**",
+      "**/*.sql",
+      ".env*"
+    ],
+    "wide": []
+  },
+  "factory": {
+    "max_attempts": 3,
+    "setup": ""
+  },
+  "pipeline": {
+    "loop": [
+      "build",
+      "verify",
+      "review"
+    ],
+    "after": [
+      "pr"
+    ]
+  },
+  "stages": {
+    "build": {
+      "prompt": "prompts/builder.md",
+      "model": "",
+      "budget_usd": 5,
+      "skills": []
+    },
+    "review": {
+      "prompt": "prompts/reviewer.md",
+      "criteria": "REVIEW.md",
+      "model": "",
+      "budget_usd": 2
+    },
+    "pr": {
+      "create": true,
+      "remote": "origin",
+      "title": "{title}",
+      "body": "pr-body.md",
+      "draft": false,
+      "labels": [],
+      "reviewers": []
+    }
+  }
+}
