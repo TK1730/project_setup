@@ -1,6 +1,13 @@
 # project_setup
 
-今使っている PC の環境構築、今後使用するためのDocker 環境、CI/CD の取説を残すリポジトリです。
+今使っている PC の環境構築、今後使用するための Docker 環境、CI/CD の取説、およびプロジェクト非依存の汎用設計ナレッジ（第二の脳：`second-brain/`）を残すリポジトリです。
+
+---
+
+## 🧠 第二の脳（Second Brain）
+
+- **[second-brain/](second-brain/index.md)**: プロジェクトに依存しない汎用の設計知識（`knowledge/`）、外部資料の要約（`references/`）、学習ガイド（`learning/`）、ハーネス運用（`development/`、`scripts/`、`.claude/skills/`）を独立した Git リポジトリ（OKF v0.2）として管理しています。
+- AI エージェント向けの探索・自動同期ルールは [second-brain/AGENTS.md](second-brain/AGENTS.md) を参照してください。
 
 ---
 
